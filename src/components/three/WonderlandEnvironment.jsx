@@ -311,14 +311,6 @@ export function WonderlandEnvironment({ night = false, showCastle = true, showMe
         position={[5, 8, 7]}
         intensity={night ? 0.72 : 1.25}
         color={night ? '#ffe5c4' : '#fff5e8'}
-        castShadow
-        shadow-mapSize={[1024, 1024]}
-        shadow-camera-near={1}
-        shadow-camera-far={25}
-        shadow-camera-left={-7}
-        shadow-camera-right={7}
-        shadow-camera-top={7}
-        shadow-camera-bottom={-7}
       />
       <pointLight
         position={[-4, 3.5, 4]}

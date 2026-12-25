@@ -49,13 +49,12 @@ export function FloatingBalloons3D({ rising = false, boost = false }) {
     <group ref={groupRef}>
       {balloons.map((b, i) => (
         <group key={i} position={[b.x, b.y, b.z]} scale={b.scale}>
-          <mesh scale={[0.95, 1.16, 0.95]} castShadow>
-            <sphereGeometry args={[0.38, 18, 16]} />
-            <meshPhysicalMaterial
+          <mesh scale={[0.95, 1.16, 0.95]}>
+            <sphereGeometry args={[0.38, 16, 14]} />
+            <meshStandardMaterial
               color={b.color}
-              roughness={0.14}
-              clearcoat={0.95}
-              clearcoatRoughness={0.12}
+              roughness={0.18}
+              metalness={0.14}
             />
           </mesh>
           <mesh position={[0, -0.44, 0]}>

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import gsap from 'gsap';
 
-function Butterfly3D({ color, delay, angle, radius, active }) {
+function Butterfly3D({ color, delay, angle, radius, active, spreadScale = 1 }) {
   const groupRef = useRef();
   const lwRef = useRef();
   const rwRef = useRef();
@@ -23,17 +23,17 @@ function Butterfly3D({ color, delay, angle, radius, active }) {
     }
     if (groupRef.current) {
       groupRef.current.visible = true;
-      const spread = Math.min(elapsed * 1.45, radius);
+      const spread = Math.min(elapsed * 1.3 * spreadScale, radius * spreadScale);
       const swirl = angle + elapsed * 0.9;
       groupRef.current.position.set(
         Math.cos(swirl) * spread,
-        0.5 + elapsed * 1.65 + Math.sin(elapsed * 4.5) * 0.25,
-        Math.sin(swirl) * spread * 0.65
+        0.55 + elapsed * (1.25 + 0.3 * spreadScale) + Math.sin(elapsed * 4.5) * 0.2,
+        Math.sin(swirl) * spread * 0.55
       );
       groupRef.current.rotation.y = -swirl + Math.PI / 2;
       groupRef.current.rotation.z = Math.sin(elapsed * 3.5) * 0.22;
       const s = Math.min(elapsed * 3, 1);
-      groupRef.current.scale.setScalar(s * 0.88);
+      groupRef.current.scale.setScalar(s * (0.76 + 0.14 * spreadScale));
     }
     const flap = Math.sin(t * 22 + angle) * 0.85;
     if (lwRef.current) lwRef.current.rotation.y = flap;
@@ -70,7 +70,7 @@ function Butterfly3D({ color, delay, angle, radius, active }) {
   );
 }
 
-function EmergingBalloon({ color, offsetX, offsetZ, delay, active }) {
+function EmergingBalloon({ color, offsetX, offsetZ, delay, active, spreadScale = 1 }) {
   const ref = useRef();
   const startRef = useRef(null);
 
@@ -89,25 +89,24 @@ function EmergingBalloon({ color, offsetX, offsetZ, delay, active }) {
     }
     if (ref.current) {
       ref.current.visible = true;
-      const sway = Math.sin(elapsed * 2.2 + offsetX * 3) * 0.2;
+      const sway = Math.sin(elapsed * 2.2 + offsetX * 3) * 0.14 * spreadScale;
       ref.current.position.set(
-        offsetX * Math.min(elapsed * 1.15, 1.45) + sway,
-        0.4 + elapsed * 1.75,
-        offsetZ * Math.min(elapsed * 1.0, 1.1)
+        offsetX * spreadScale * Math.min(elapsed * 1.05, 1.15) + sway,
+        0.5 + elapsed * (1.28 + 0.35 * spreadScale),
+        offsetZ * spreadScale * Math.min(elapsed * 0.9, 0.95)
       );
-      ref.current.scale.setScalar(Math.min(elapsed * 2.6, 1) * 0.92);
+      ref.current.scale.setScalar(Math.min(elapsed * 2.6, 1) * (0.72 + 0.2 * spreadScale));
     }
   });
 
   return (
     <group ref={ref} visible={false}>
       <mesh scale={[0.95, 1.15, 0.95]}>
-        <sphereGeometry args={[0.3, 18, 16]} />
-        <meshPhysicalMaterial
+        <sphereGeometry args={[0.3, 16, 14]} />
+        <meshStandardMaterial
           color={color}
-          roughness={0.14}
-          clearcoat={0.95}
-          clearcoatRoughness={0.12}
+          roughness={0.18}
+          metalness={0.14}
         />
       </mesh>
       <mesh position={[0, -0.35, 0]}>
@@ -122,7 +121,7 @@ function EmergingBalloon({ color, offsetX, offsetZ, delay, active }) {
   );
 }
 
-function BurstParticles({ active }) {
+function BurstParticles({ active, spreadScale = 1 }) {
   const ref = useRef();
   const startRef = useRef(null);
 
@@ -130,13 +129,13 @@ function BurstParticles({ active }) {
     const palette = ['#ffe478', '#ff8ac8', '#c8a6ff', '#98dcff', '#ffffff', '#ffc49c'];
     return Array.from({ length: 42 }, (_, i) => {
       const phi = Math.random() * Math.PI * 2;
-      const speed = 1.6 + Math.random() * 2.8;
+      const speed = 1.3 + Math.random() * 2.1;
       return {
-        vx: Math.cos(phi) * speed * (0.45 + Math.random() * 0.6),
-        vy: 2.2 + Math.random() * 3.1,
-        vz: Math.sin(phi) * speed * 0.55,
+        vx: Math.cos(phi) * speed * (0.45 + Math.random() * 0.55),
+        vy: 1.9 + Math.random() * 2.5,
+        vz: Math.sin(phi) * speed * 0.45,
         rotSpeed: (Math.random() - 0.5) * 8,
-        size: 0.06 + Math.random() * 0.075,
+        size: 0.055 + Math.random() * 0.07,
         color: palette[i % palette.length],
       };
     });
@@ -152,16 +151,20 @@ function BurstParticles({ active }) {
     }
     if (startRef.current === null) startRef.current = t;
     const elapsed = t - startRef.current;
-    ref.current.visible = elapsed > 0.25 && elapsed < 3.5;
+    ref.current.visible = elapsed > 0.22 && elapsed < 3.5;
     if (!ref.current.visible) return;
-    const dt = elapsed - 0.25;
+    const dt = elapsed - 0.22;
 
     ref.current.children.forEach((m, i) => {
       const p = particles[i];
       if (!p) return;
-      m.position.set(p.vx * dt, 0.65 + p.vy * dt - 1.75 * dt * dt, p.vz * dt);
+      m.position.set(
+        p.vx * dt * spreadScale,
+        0.65 + p.vy * dt * (0.78 + 0.22 * spreadScale) - 1.7 * dt * dt,
+        p.vz * dt * spreadScale
+      );
       m.rotation.set(dt * p.rotSpeed, dt * p.rotSpeed * 0.8, 0);
-      const fade = Math.max(0, 1 - dt / 2.8);
+      const fade = Math.max(0, 1 - dt / 2.6);
       m.scale.setScalar(fade);
     });
   });
@@ -182,7 +185,13 @@ function BurstParticles({ active }) {
   );
 }
 
-export function GiftBox3D({ opened = false, onOpen, position = [0, -0.45, 0], scale = 1 }) {
+export function GiftBox3D({
+  opened = false,
+  onOpen,
+  position = [0, -0.45, 0],
+  scale = 1,
+  spreadScale = 1,
+}) {
   const rootRef = useRef();
   const lidGroupRef = useRef();
   const bowGroupRef = useRef();
@@ -190,10 +199,12 @@ export function GiftBox3D({ opened = false, onOpen, position = [0, -0.45, 0], sc
   const rightLoopRef = useRef();
   const glowRef = useRef();
 
-  // Gentle inviting pulse before opening
+  // Gentle inviting pulse before opening & keep X/Z synced on viewport resize
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
     if (!rootRef.current) return;
+    rootRef.current.position.x = position[0];
+    rootRef.current.position.z = position[2];
     if (!opened) {
       rootRef.current.position.y = position[1] + Math.sin(t * 2.3) * 0.08;
       rootRef.current.rotation.y = Math.sin(t * 0.75) * 0.16;
@@ -207,7 +218,7 @@ export function GiftBox3D({ opened = false, onOpen, position = [0, -0.45, 0], sc
 
   // Cinematic GSAP ribbon loosen -> bow float -> lid spring open
   useEffect(() => {
-    if (!opened) return;
+    if (!opened || !rootRef.current) return;
     const tl = gsap.timeline();
 
     // Loosen & untie ribbon bow
@@ -311,6 +322,11 @@ export function GiftBox3D({ opened = false, onOpen, position = [0, -0.45, 0], sc
         if (!opened && onOpen) onOpen();
       }}
     >
+      {/* Generous invisible tap target for mobile touchscreens */}
+      <mesh position={[0, 0.2, 0]}>
+        <boxGeometry args={[2.1, 2.0, 2.1]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
       {/* Box Base */}
       <mesh position={[0, 0, 0]} castShadow receiveShadow>
         <boxGeometry args={[1.5, 1.25, 1.5]} />
@@ -374,12 +390,12 @@ export function GiftBox3D({ opened = false, onOpen, position = [0, -0.45, 0], sc
 
       {/* Emerging Butterflies, Balloons & Sparkles */}
       {butterflies.map((b, i) => (
-        <Butterfly3D key={i} {...b} active={opened} />
+        <Butterfly3D key={i} {...b} active={opened} spreadScale={spreadScale} />
       ))}
       {balloons.map((b, i) => (
-        <EmergingBalloon key={i} {...b} active={opened} />
+        <EmergingBalloon key={i} {...b} active={opened} spreadScale={spreadScale} />
       ))}
-      <BurstParticles active={opened} />
+      <BurstParticles active={opened} spreadScale={spreadScale} />
     </group>
   );
 }
