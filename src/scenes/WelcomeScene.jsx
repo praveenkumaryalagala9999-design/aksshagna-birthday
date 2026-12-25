@@ -10,14 +10,15 @@ import { FloatingBalloons3D } from '../components/three/PartyDecor3D';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { soundEngine } from '../audio/soundEngine';
 
-function CameraController({ opened }) {
+function WelcomeStageContent({ opened, onOpen }) {
   const { camera, size } = useThree();
   const isMobile = size.width < 640;
+  const isNarrow = size.width < 430;
 
   useEffect(() => {
-    camera.position.set(0, 1.1, isMobile ? 7.8 : 6.4);
-    camera.lookAt(0, 0.25, 0);
-  }, [camera, isMobile]);
+    camera.position.set(0, isMobile ? 0.95 : 1.1, isNarrow ? 8.6 : isMobile ? 7.8 : 6.4);
+    camera.lookAt(0, isMobile ? 0.15 : 0.25, 0);
+  }, [camera, isMobile, isNarrow]);
 
   useEffect(() => {
     if (!opened) return;
@@ -32,7 +33,32 @@ function CameraController({ opened }) {
     });
   }, [opened, camera]);
 
-  return null;
+  return (
+    <>
+      <WonderlandEnvironment showCastle showMeadow />
+      <FloatingBalloons3D rising={opened} />
+
+      {/* Adorable Teddy Bear holding a birthday gift beside the main box */}
+      <TeddyBear3D
+        position={isMobile ? [-0.95, -1.7, -0.85] : [-1.95, -1.65, -0.4]}
+        rotation={[0, isMobile ? 0.35 : 0.42, 0]}
+        scale={isNarrow ? 0.78 : isMobile ? 0.86 : 1.08}
+        furColor="#e8ba93"
+        accentColor="#ff85c0"
+        mode={opened ? 'cheer' : 'gift'}
+        partyHat
+        onClick={onOpen}
+      />
+
+      {/* Giant Interactive Center Gift Box */}
+      <GiftBox3D
+        opened={opened}
+        onOpen={onOpen}
+        position={isMobile ? [0.35, -0.82, 0.25] : [0.15, -0.85, 0.25]}
+        scale={isNarrow ? 0.82 : isMobile ? 0.88 : 1.0}
+      />
+    </>
+  );
 }
 
 export function WelcomeScene({ onNext }) {
@@ -62,24 +88,7 @@ export function WelcomeScene({ onNext }) {
       <div className="canvas-wrapper">
         <ErrorBoundary>
           <Canvas shadows dpr={[1, 2]} camera={{ fov: 42, near: 0.1, far: 80, position: [0, 1.1, 6.6] }}>
-            <CameraController opened={opened} />
-            <WonderlandEnvironment showCastle showMeadow />
-            <FloatingBalloons3D rising={opened} />
-
-            {/* Adorable Teddy Bear holding a birthday gift beside the main box */}
-            <TeddyBear3D
-              position={[-1.95, -1.65, -0.4]}
-              rotation={[0, 0.42, 0]}
-              scale={1.08}
-              furColor="#e8ba93"
-              accentColor="#ff85c0"
-              mode={opened ? 'cheer' : 'gift'}
-              partyHat
-              onClick={handleOpen}
-            />
-
-            {/* Giant Interactive Center Gift Box */}
-            <GiftBox3D opened={opened} onOpen={handleOpen} position={[0.15, -0.85, 0.25]} scale={1.0} />
+            <WelcomeStageContent opened={opened} onOpen={handleOpen} />
           </Canvas>
         </ErrorBoundary>
       </div>
@@ -100,17 +109,23 @@ export function WelcomeScene({ onNext }) {
       />
 
       {/* Overlay Copy & Interactive Hint */}
-      <div className="ui-overlay" style={{ paddingTop: 74, alignItems: 'center' }}>
+      <div
+        className="ui-overlay"
+        style={{
+          paddingTop: 'max(72px, calc(env(safe-area-inset-top) + 60px))',
+          alignItems: 'center',
+        }}
+      >
         <motion.div
           initial={{ opacity: 0, y: -18 }}
           animate={{ opacity: opened ? 0 : 1, y: opened ? -24 : 0 }}
           transition={{ duration: 0.65, ease: 'easeOut' }}
-          style={{ textAlign: 'center', maxWidth: 520, padding: '0 8px' }}
+          style={{ textAlign: 'center', width: '100%', maxWidth: 520, padding: '0 8px' }}
         >
           <h1
             className="title-magical"
             style={{
-              fontSize: 'clamp(1.65rem, 6.2vw, 2.75rem)',
+              fontSize: 'clamp(1.42rem, 5.8vw, 2.75rem)',
               marginBottom: 8,
             }}
           >
@@ -119,13 +134,14 @@ export function WelcomeScene({ onNext }) {
           <p
             className="subtitle-dreamy"
             style={{
-              fontSize: 'clamp(0.98rem, 3.2vw, 1.2rem)',
+              fontSize: 'clamp(0.9rem, 3.2vw, 1.18rem)',
               color: '#b00020',
               background: 'rgba(255,253,255,0.94)',
               backdropFilter: 'blur(12px)',
               display: 'inline-block',
-              padding: '8px 18px',
-              borderRadius: 999,
+              maxWidth: '94%',
+              padding: '8px 16px',
+              borderRadius: 22,
               border: '2px solid rgba(255,255,255,0.98)',
               boxShadow: '0 8px 22px rgba(100, 44, 112, 0.16)',
             }}

@@ -179,6 +179,47 @@ function SoftCloudSVG({ scale = 1, opacity = 0.7 }) {
   );
 }
 
+function ScrapbookImage({ src, alt, eager }) {
+  const [status, setStatus] = useState('loading');
+  const [retryKey, setRetryKey] = useState(0);
+
+  if (status === 'error') {
+    return (
+      <div className="scrapbook-fallback" role="img" aria-label={alt}>
+        <span style={{ fontSize: '2rem', lineHeight: 1 }}>📸</span>
+        <span className="scrapbook-fallback-text">Couldn&apos;t load photo</span>
+        <button
+          type="button"
+          className="scrapbook-retry-btn"
+          onClick={(e) => {
+            e.stopPropagation();
+            setStatus('loading');
+            setRetryKey((k) => k + 1);
+          }}
+        >
+          Tap to Retry
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="scrapbook-photo-wrap">
+      {status === 'loading' && <div className="scrapbook-skeleton" aria-hidden="true" />}
+      <img
+        key={retryKey}
+        src={src}
+        alt={alt}
+        loading={eager ? 'eager' : 'lazy'}
+        decoding="async"
+        onLoad={() => setStatus('loaded')}
+        onError={() => setStatus('error')}
+        style={{ opacity: status === 'loaded' ? 1 : 0, transition: 'opacity 0.35s ease' }}
+      />
+    </div>
+  );
+}
+
 export function PhotoDumpScene({ onNext }) {
   const [activePhoto, setActivePhoto] = useState(null);
 
@@ -318,15 +359,8 @@ export function PhotoDumpScene({ onNext }) {
                 {photo.sticker}
               </span>
 
-              {/* Uncropped Natural Aspect Ratio Photo */}
-              <div className="scrapbook-photo-wrap">
-                <img
-                  src={photo.src}
-                  alt={photo.alt}
-                  loading={idx < 2 ? 'eager' : 'lazy'}
-                  decoding="async"
-                />
-              </div>
+              {/* Uncropped Natural Aspect Ratio Photo with loading & fallback */}
+              <ScrapbookImage src={photo.src} alt={photo.alt} eager={idx < 2} />
 
               <figcaption
                 className="scrapbook-caption"

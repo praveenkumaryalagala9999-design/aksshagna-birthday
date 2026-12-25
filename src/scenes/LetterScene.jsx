@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useThree } from '@react-three/fiber';
 import { motion, AnimatePresence } from 'framer-motion';
 import { RotateCcw, Sparkles } from 'lucide-react';
 import { WonderlandEnvironment } from '../components/three/WonderlandEnvironment';
@@ -159,6 +159,31 @@ function FloatingHearts() {
   );
 }
 
+function LetterBackdropContent() {
+  const { camera, size } = useThree();
+  const isMobile = size.width < 640;
+
+  useEffect(() => {
+    camera.position.set(0, isMobile ? 0.85 : 0.9, isMobile ? 7.8 : 6.8);
+    camera.lookAt(0, isMobile ? 0.05 : 0.15, 0);
+  }, [camera, isMobile]);
+
+  return (
+    <>
+      <WonderlandEnvironment night showCastle showMeadow />
+      <TeddyBear3D
+        position={isMobile ? [0.95, -1.92, -0.3] : [2.15, -1.65, 0.25]}
+        rotation={[0, -0.45, 0]}
+        scale={isMobile ? 0.68 : 0.86}
+        furColor="#e8bc96"
+        accentColor="#ff94c8"
+        mode="wave"
+        partyHat
+      />
+    </>
+  );
+}
+
 export function LetterScene({ onReplay }) {
   const [flapOpen, setFlapOpen] = useState(false);
   const [letterOpen, setLetterOpen] = useState(false);
@@ -183,16 +208,7 @@ export function LetterScene({ onReplay }) {
       <div className="canvas-wrapper">
         <ErrorBoundary>
           <Canvas shadows dpr={[1, 2]} camera={{ fov: 44, position: [0, 0.9, 6.8] }}>
-            <WonderlandEnvironment night showCastle showMeadow />
-            <TeddyBear3D
-              position={[2.15, -1.65, 0.25]}
-              rotation={[0, -0.45, 0]}
-              scale={0.86}
-              furColor="#e8bc96"
-              accentColor="#ff94c8"
-              mode="wave"
-              partyHat
-            />
+            <LetterBackdropContent />
           </Canvas>
         </ErrorBoundary>
       </div>
@@ -204,10 +220,10 @@ export function LetterScene({ onReplay }) {
       <div
         className="ui-overlay"
         style={{
-          paddingTop: 68,
+          paddingTop: 'max(66px, calc(env(safe-area-inset-top) + 56px))',
           alignItems: 'center',
           justifyContent: letterOpen ? 'center' : 'space-between',
-          gap: 14,
+          gap: 12,
         }}
       >
         <AnimatePresence mode="wait">

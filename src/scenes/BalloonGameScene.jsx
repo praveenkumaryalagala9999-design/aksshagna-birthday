@@ -62,6 +62,7 @@ export function BalloonGameScene({ onNext }) {
 
     resize();
     window.addEventListener('resize', resize);
+    window.addEventListener('orientationchange', resize);
 
     // Background soft clouds
     stateRef.current.clouds = Array.from({ length: 6 }, (_, i) => ({
@@ -276,16 +277,19 @@ export function BalloonGameScene({ onNext }) {
           continue;
         }
         const alpha = Math.min(1, pop.life / 0.45);
+        const popFont = st.width < 420 ? 14 : 17;
+        const padX = st.width < 420 ? 11 : 14;
         ctx.save();
         ctx.globalAlpha = alpha;
-        ctx.font = '700 17px Fredoka, sans-serif';
+        ctx.font = `700 ${popFont}px Fredoka, sans-serif`;
         const tw = ctx.measureText(pop.text).width;
-        const px = Math.max(tw / 2 + 18, Math.min(st.width - tw / 2 - 18, pop.x));
+        const maxHalf = Math.min(tw / 2 + padX, st.width / 2 - 12);
+        const px = Math.max(maxHalf + 8, Math.min(st.width - maxHalf - 8, pop.x));
         ctx.fillStyle = 'rgba(255, 253, 255, 0.96)';
         ctx.strokeStyle = '#df4f98';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.roundRect(px - tw / 2 - 14, pop.y - 18, tw + 28, 36, 999);
+        ctx.roundRect(px - tw / 2 - padX, pop.y - 17, tw + padX * 2, 34, 999);
         ctx.fill();
         ctx.stroke();
 
@@ -303,6 +307,7 @@ export function BalloonGameScene({ onNext }) {
     return () => {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', resize);
+      window.removeEventListener('orientationchange', resize);
     };
   }, []);
 
@@ -338,11 +343,12 @@ export function BalloonGameScene({ onNext }) {
     const px = e.clientX - rect.left;
     const py = e.clientY - rect.top;
 
-    // Check top-most balloon first with generous touch hit area
+    // Check top-most balloon first with generous touch hit area (extra generous on phones)
+    const hitScale = st.width < 520 ? 1.38 : 1.24;
     for (let i = st.balloons.length - 1; i >= 0; i--) {
       const b = st.balloons[i];
-      const dx = (px - (b.renderX ?? b.x)) / ((b.renderRx ?? b.r) * 1.24);
-      const dy = (py - (b.renderY ?? b.y)) / ((b.renderRy ?? b.r) * 1.2);
+      const dx = (px - (b.renderX ?? b.x)) / ((b.renderRx ?? b.r) * hitScale);
+      const dy = (py - (b.renderY ?? b.y)) / ((b.renderRy ?? b.r) * (hitScale - 0.04));
       if (dx * dx + dy * dy <= 1) {
         soundEngine.playBalloonPop();
         spawnBurst(b.renderX ?? b.x, b.renderY ?? b.y, b.theme);
@@ -402,7 +408,13 @@ export function BalloonGameScene({ onNext }) {
         onPointerDown={handleCanvasPointer}
       />
 
-      <div className="ui-overlay" style={{ paddingTop: 72, alignItems: 'center' }}>
+      <div
+        className="ui-overlay"
+        style={{
+          paddingTop: 'max(70px, calc(env(safe-area-inset-top) + 58px))',
+          alignItems: 'center',
+        }}
+      >
         {/* Counter Pill */}
         <motion.div
           initial={{ opacity: 0, y: -16 }}
