@@ -1,106 +1,27 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Canvas, useThree } from '@react-three/fiber';
 import { motion } from 'framer-motion';
-import gsap from 'gsap';
 import { Sparkles, Gift } from 'lucide-react';
-import { WonderlandEnvironment } from '../components/three/WonderlandEnvironment';
-import { TeddyBear3D } from '../components/three/TeddyBear3D';
-import { GiftBox3D } from '../components/three/GiftBox3D';
-import { FloatingBalloons3D } from '../components/three/PartyDecor3D';
 import { InteractiveGiftFallback } from '../components/InteractiveGiftFallback';
-import { ErrorBoundary } from '../components/ErrorBoundary';
 import { soundEngine } from '../audio/soundEngine';
 
-function WelcomeStageContent({ opened, onOpen }) {
-  const { camera, size, viewport } = useThree();
-  const isMobile = size.width < 640;
-  const isNarrow = size.width < 430;
+const BG_BALLOONS = [
+  { left: '6%', top: '26%', emoji: '🎈', dur: 4.8, delay: 0 },
+  { left: '84%', top: '22%', emoji: '🎈', dur: 5.4, delay: 0.7 },
+  { left: '12%', top: '62%', emoji: '🎈', dur: 5.1, delay: 1.2 },
+  { left: '86%', top: '58%', emoji: '🎈', dur: 4.6, delay: 0.4 },
+];
 
-  // Responsive camera framing so the gift box is dead-center & never clipped
-  const baseZ = isNarrow ? 7.8 : isMobile ? 7.4 : 6.4;
-  const lookY = isMobile ? 0.12 : 0.08;
-
-  useEffect(() => {
-    if (opened) return;
-    camera.position.set(0, isMobile ? 0.72 : 0.95, baseZ);
-    camera.lookAt(0, lookY, 0);
-  }, [camera, isMobile, baseZ, lookY, opened]);
-
-  useEffect(() => {
-    if (!opened) return;
-    // Gentle zoom on mobile so the full gift-opening animation stays inside viewport
-    const targetZ = isMobile ? baseZ * 0.68 : 2.8;
-    const tween = gsap.to(camera.position, {
-      x: 0,
-      y: isMobile ? 0.62 : 0.78,
-      z: targetZ,
-      delay: 1.15,
-      duration: 1.4,
-      ease: 'power2.inOut',
-    });
-    return () => tween.kill();
-  }, [opened, camera, isMobile, baseZ]);
-
-  // Scale box & particle/butterfly spread to fit comfortably within current viewport width & height
-  const boxScale = isMobile
-    ? Math.max(0.68, Math.min(viewport.width / 3.45, viewport.height / 5.4, 0.92))
-    : 1.0;
-
-  const spreadScale = isMobile
-    ? Math.max(0.42, Math.min(viewport.width / 5.8, 0.7))
-    : 1.0;
-
-  const boxPos = isMobile ? [0, -0.18, 0.2] : [0.22, -0.45, 0.25];
-  const bearPos = isMobile ? [-0.92 * Math.max(0.75, boxScale), -1.32, -1.25] : [-1.95, -1.45, -0.4];
-  const bearScale = isMobile ? boxScale * 0.72 : 1.04;
-
-  return (
-    <>
-      <WonderlandEnvironment showCastle showMeadow />
-      <FloatingBalloons3D rising={opened} />
-
-      {/* Adorable Teddy Bear holding a birthday gift */}
-      <TeddyBear3D
-        position={bearPos}
-        rotation={[0, isMobile ? 0.34 : 0.42, 0]}
-        scale={bearScale}
-        furColor="#e8ba93"
-        accentColor="#ff85c0"
-        mode={opened ? 'cheer' : 'gift'}
-        partyHat
-        onClick={onOpen}
-      />
-
-      {/* Giant Interactive Centered Gift Box */}
-      <GiftBox3D
-        opened={opened}
-        onOpen={onOpen}
-        position={boxPos}
-        scale={boxScale}
-        spreadScale={spreadScale}
-      />
-    </>
-  );
-}
-
-function canUseWebGL() {
-  if (typeof window === 'undefined') return false;
-  try {
-    const canvas = document.createElement('canvas');
-    return Boolean(
-      window.WebGLRenderingContext &&
-        (canvas.getContext('webgl2') ||
-          canvas.getContext('webgl') ||
-          canvas.getContext('experimental-webgl'))
-    );
-  } catch {
-    return false;
-  }
-}
+const BG_STARS = [
+  { left: '18%', top: '18%', size: '1.1rem', delay: 0 },
+  { left: '78%', top: '16%', size: '1.25rem', delay: 0.5 },
+  { left: '22%', top: '48%', size: '0.95rem', delay: 1.0 },
+  { left: '76%', top: '44%', size: '1.05rem', delay: 0.8 },
+  { left: '34%', top: '76%', size: '0.95rem', delay: 1.4 },
+  { left: '66%', top: '74%', size: '1.1rem', delay: 0.3 },
+];
 
 export function WelcomeScene({ onNext }) {
   const [opened, setOpened] = useState(false);
-  const [webglFailed, setWebglFailed] = useState(() => !canUseWebGL());
   const timerRef = useRef(null);
 
   useEffect(() => {
@@ -118,68 +39,80 @@ export function WelcomeScene({ onNext }) {
 
     timerRef.current = setTimeout(() => {
       onNext();
-    }, 2650);
+    }, 2200);
   };
 
   return (
     <div className="scene-layer welcome-scene">
-      <div className="canvas-wrapper">
-        {webglFailed ? (
-          <InteractiveGiftFallback opened={opened} onOpen={handleOpen} />
-        ) : (
-          <ErrorBoundary fallback={<InteractiveGiftFallback opened={opened} onOpen={handleOpen} />}>
-            <Canvas
-              dpr={[1, 1.5]}
-              gl={{
-                antialias: true,
-                alpha: true,
-                powerPreference: 'default',
-                failIfMajorPerformanceCaveat: false,
-              }}
-              camera={{ fov: 42, near: 0.1, far: 80, position: [0, 0.85, 7.2] }}
-              onCreated={({ gl }) => {
-                const el = gl.domElement;
-                const onLost = (e) => {
-                  e.preventDefault();
-                  setWebglFailed(true);
-                };
-                el.addEventListener('webglcontextlost', onLost, false);
-              }}
-            >
-              <WelcomeStageContent opened={opened} onOpen={handleOpen} />
-            </Canvas>
-          </ErrorBoundary>
-        )}
+      {/* Dreamy Pastel Fairytale Sky Backdrop */}
+      <div className="welcome-backdrop" aria-hidden="true">
+        <div className="welcome-cloud welcome-cloud--1" />
+        <div className="welcome-cloud welcome-cloud--2" />
+        <div className="welcome-cloud welcome-cloud--3" />
+        <div className="welcome-hill welcome-hill--back" />
+        <div className="welcome-hill welcome-hill--front" />
+
+        {BG_STARS.map((s, i) => (
+          <motion.span
+            key={i}
+            className="welcome-bg-star"
+            style={{ left: s.left, top: s.top, fontSize: s.size }}
+            animate={{ opacity: [0.35, 1, 0.35], scale: [0.8, 1.2, 0.8] }}
+            transition={{ duration: 2.6, delay: s.delay, repeat: Infinity, ease: 'easeInOut' }}
+          >
+            ✨
+          </motion.span>
+        ))}
+
+        {BG_BALLOONS.map((b, i) => (
+          <motion.span
+            key={i}
+            className="welcome-bg-balloon"
+            style={{ left: b.left, top: b.top }}
+            animate={
+              opened
+                ? { y: -260, opacity: [1, 1, 0] }
+                : { y: [0, -14, 0], rotate: [-4, 4, -4] }
+            }
+            transition={
+              opened
+                ? { duration: 1.8, ease: 'easeIn' }
+                : { duration: b.dur, delay: b.delay, repeat: Infinity, ease: 'easeInOut' }
+            }
+          >
+            {b.emoji}
+          </motion.span>
+        ))}
       </div>
 
-      {/* Dreamy Fade Flash during Camera Zoom */}
+      {/* Dreamy Golden Glow Flash transitioning to Balloons */}
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: opened ? [0, 0, 0.92] : 0 }}
-        transition={{ duration: 2.55, times: [0, 0.65, 1], ease: 'easeInOut' }}
+        transition={{ duration: 2.15, times: [0, 0.65, 1], ease: 'easeInOut' }}
         style={{
           position: 'absolute',
           inset: 0,
-          zIndex: 15,
+          zIndex: 25,
           pointerEvents: 'none',
-          background:
-            'radial-gradient(circle, #fffdf0 0%, #ffe6f4 45%, #e6d8ff 100%)',
+          background: 'radial-gradient(circle, #fffdf0 0%, #ffe6f4 48%, #e6d8ff 100%)',
         }}
       />
 
-      {/* Overlay Copy & Interactive Hint */}
+      {/* Full-Height Centered Flex Column: Heading → Gift Box → Button */}
       <div
-        className="ui-overlay"
+        className="ui-overlay welcome-overlay"
         style={{
-          paddingTop: 'max(72px, calc(env(safe-area-inset-top) + 58px))',
-          paddingBottom: 'max(20px, calc(env(safe-area-inset-bottom) + 14px))',
+          paddingTop: 'max(68px, calc(env(safe-area-inset-top) + 56px))',
+          paddingBottom: 'max(18px, calc(env(safe-area-inset-bottom) + 12px))',
           alignItems: 'center',
         }}
       >
+        {/* Top Greeting */}
         <motion.div
-          initial={{ opacity: 0, y: -18 }}
-          animate={{ opacity: opened ? 0 : 1, y: opened ? -24 : 0 }}
-          transition={{ duration: 0.65, ease: 'easeOut' }}
+          initial={{ opacity: 0, y: -16 }}
+          animate={{ opacity: opened ? 0 : 1, y: opened ? -20 : 0 }}
+          transition={{ duration: 0.55, ease: 'easeOut' }}
           style={{ textAlign: 'center', width: '100%', maxWidth: 520, padding: '0 8px' }}
         >
           <h1
@@ -210,10 +143,16 @@ export function WelcomeScene({ onNext }) {
           </p>
         </motion.div>
 
+        {/* Center Interactive Animated Gift Box (Always Visible in Middle Space!) */}
+        <div className="welcome-gift-center interactive">
+          <InteractiveGiftFallback opened={opened} onOpen={handleOpen} />
+        </div>
+
+        {/* Bottom Instruction & Open Button */}
         <motion.div
-          initial={{ opacity: 0, y: 18 }}
-          animate={{ opacity: opened ? 0 : 1, y: opened ? 22 : 0 }}
-          transition={{ duration: 0.6, delay: 0.25 }}
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: opened ? 0 : 1, y: opened ? 20 : 0 }}
+          transition={{ duration: 0.5, delay: 0.18 }}
           style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}
         >
           <div className="tap-hint">
